@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<meta name="version" content="1.0">
+<meta name="version" content="1.1">
 <meta name="description" content="영양소와 산소를 혈액에 실어 심장을 눌러 보내고, 세포에서 생긴 것을 몸 밖으로 내보내며 네 기관계가 세포호흡을 돕는 과정을 찾는 가상실험실">
 <meta property="og:title" content="송쌤과학 가상실험실 | 세포호흡과 기관계">
 <meta property="og:description" content="혈액에 실어 나르고, 기관계를 하나씩 멈춰 보며 세포호흡을 알아봐요.">
@@ -367,6 +367,8 @@ figure.mini{margin:0;position:sticky;top:8px;border:1px solid var(--line-1);bord
 .hintp,.modelp,.revp{margin-top:8px;padding:10px 12px;border-radius:var(--r-2);font:400 15px/1.65 var(--font-ui)}
 .hintp{background:var(--warn-soft)}
 .hintp p,.modelp p{margin:0}
+.hintp .hint-more{margin-top:8px}
+.hintp .hint2{margin-top:8px;padding-top:8px;border-top:1px solid var(--line-1);outline:none}
 .hintp small{display:block;margin-top:4px;color:var(--text-2);font-size:12px}
 .modelp{background:var(--ok-soft)}
 .modelp h4,.revp h4{margin:0 0 4px;font:800 13px/1.3 var(--font-ui)}
@@ -709,7 +711,9 @@ figure.mini{margin:0;position:sticky;top:8px;border:1px solid var(--line-1);bord
 [data-view="tall"] .cr-levels{flex-direction:column}[data-view="tall"] .cr-lv{flex-direction:row;justify-content:flex-start;min-width:118px;min-height:56px;gap:8px;padding:2px 12px 2px 8px}
 [data-view="tall"] .cr-win{grid-column:1/-1}
 [data-view="tall"].b-move,[data-view="tall"].b-map{justify-content:center}
+.cr-rectop{display:none}
 @media (max-width:600px){
+  .cr-gb .cr-rectop:not([hidden]){display:inline-flex}      /* 단추가 화면 아래에 있는 휴대폰에서만 안내 칸에도 */
   .cr-guide{min-height:104px;padding:7px 12px}.cr-guide p{font-size:14px}.cr-gb .btn{font-size:13px;white-space:normal;max-width:112px;padding:5px 8px;line-height:1.3}
   .cr-side{display:flex;padding:12px}[data-view="tall"] .cr-person{margin-right:44px}
   .cr-board>.save-btn{width:44px;padding:0}.cr-board>.save-btn .save-l{display:none}
@@ -802,7 +806,7 @@ figure.mini{margin:0;position:sticky;top:8px;border:1px solid var(--line-1);bord
 <!-- 02 기관계 지도 -->
 <section class="screen" id="screen-map" data-screen="map" role="tabpanel" aria-labelledby="tab-map" hidden>
   <div class="cr-lab" data-m="map">
-    <div class="cr-guide"><p></p><div class="cr-gb"><button class="btn" type="button" data-act="pump">심장 눌러 혈액 보내기</button><button class="btn primary" type="button" data-act="auto" hidden></button><button class="btn primary" type="button" data-act="next" hidden></button></div></div>
+    <div class="cr-guide"><p></p><div class="cr-gb"><button class="btn" type="button" data-act="pump">심장 눌러 혈액 보내기</button><button class="btn primary" type="button" data-act="auto" hidden></button><button class="btn primary cr-rectop" type="button" data-act="recTop" hidden>조건 기록</button><button class="btn primary" type="button" data-act="next" hidden></button></div></div>
     <div class="cr-board b-map"><h2 class="sr-only">기관계 지도</h2>
       <div class="cr-ex"><svg class="cr-svg" role="img"></svg><div class="cr-hits"></div></div>
       <div class="cr-legend"></div>
@@ -1037,6 +1041,7 @@ const SS = (() => {
     store.set('screen', id);
     if (CFG.onScreen) CFG.onScreen(id, prev);
     fitTop();   // 고른 탭은 굵은 글자라 폭이 바뀜
+    if (prev !== id) { const mn = document.querySelector('main.app'); if (mn) mn.scrollTop = 0; }   // 휴대폰: 앞 탭에서 굴린 자리가 남지 않게
     if (CFG.onResize) requestAnimationFrame(CFG.onResize);
   }
   function tabBadge(id, text) {
@@ -1615,8 +1620,9 @@ svg .drag-target.drag-over{stroke-dasharray:none;stroke-width:3}
   return { make, history, coach, get active() { return active; } };
 })();
 
-/* ═══════ 송쌤과학 중2 가상실험실 공통 부품 v3.0 — 탐구 질문 (전역 Quest, §9) ═══════
+/* ═══════ 송쌤과학 중2 가상실험실 공통 부품 v3.1 — 탐구 질문 (전역 Quest, §9) ═══════
    shell_v3.js(SS) 다음에 넣는다. SS.init을 부른 뒤에 Quest.create를 부른다(store가 실험실 id를 알아야 한다).
+   v3.1: 힌트 글에 「<br><b>그래도 어렵다면</b>」이 있으면 그 뒤는 ‘한 단계 더 보기’를 눌러야 보인다(한 번에 다 보이면 단계로 좁혀지지 않음).
    정책: 힌트는 잠그지 않음 · min자 이상 쓰면 모범 답안 단추 활성 · 확인창 · 열면 처음 답안 readonly 잠금 + 다시 쓰기 칸.
    const quest = Quest.create({ mount, key:'q', min:20, lead, questions:[{id,title,q,hint,model}], minis:{[id]:{title,how,ar,make,controls,act,sync}}, onProgress, onReport });
    반환: { render(), step(dt), progress(), items(), data(), wipe(), figSvg(qid), questions, open(qid) } */
@@ -1636,6 +1642,11 @@ const Quest = (() => {
     const progress = () => Q.filter(q => len(answers[q.id]) >= MIN).length;
 
     /* ── 그리기 ── */
+    function hintHtml(q) {
+      const m = String(q.hint).split(/\s*<br>\s*(?=<b>그래도 어렵다면<\/b>)/);
+      if (m.length < 2) return `<p>${q.hint}</p>`;
+      return `<p>${m[0]}</p><button type="button" class="btn small hint-more" data-hint2="${q.id}" aria-controls="${P}hint2-${q.id}">한 단계 더 보기</button><p class="hint2" id="${P}hint2-${q.id}" tabindex="-1" hidden>${m.slice(1).join('<br>')}</p>`;
+    }
     function cardHtml(q, i) {
       const M = minis[q.id], id = q.id;
       return `<details class="qcard" id="${P}card-${id}" data-q="${id}" ${i === 0 ? 'open' : ''}>
@@ -1649,7 +1660,7 @@ const Quest = (() => {
           <textarea id="${P}ans-${id}" data-ans="${id}" rows="5" placeholder="관찰한 내용을 바탕으로 내 문장으로 설명해 보세요. (두세 문장이면 충분합니다)"></textarea>
           <div class="arow"><span class="cnt num" id="${P}cnt-${id}">0자</span><span class="lockline" id="${P}lk-${id}" hidden>🔒 처음 답안은 그대로 남겨 두었어요. 아래 다시 쓰기 칸에 새로 정리해 보세요.</span></div>
           <div class="abtns"><button class="btn small" data-hint="${id}" aria-expanded="false" aria-controls="${P}hint-${id}">💡 힌트 보기</button><button class="btn small" data-model="${id}" aria-controls="${P}model-${id}">📖 모범 답안 보기</button></div>
-          <div class="hintp" id="${P}hint-${id}" hidden><p>${q.hint}</p><small>힌트는 답안을 잠그지 않아요.</small></div>
+          <div class="hintp" id="${P}hint-${id}" hidden>${hintHtml(q)}<small>힌트는 답안을 잠그지 않아요.</small></div>
           <div class="modelp" id="${P}model-${id}" hidden><h4>모범 답안 · 이렇게 쓰면 좋아요</h4><p>${q.model}</p></div>
           <div class="revp" id="${P}revp-${id}" hidden><h4>✏️ 모범 답안을 보고 다시 쓰기</h4><p class="revnote">처음 쓴 답안은 그대로 남습니다. 모범 답안과 견주어 빠뜨린 내용을 채워 내 문장으로 다시 정리해 보세요.</p>
             <textarea id="${P}rv-${id}" data-rv="${id}" rows="4" placeholder="모범 답안에서 새로 알게 된 내용을 넣어 다시 써 보세요." aria-label="${i + 1}번 다시 쓴 답안"></textarea><span class="cnt num" id="${P}rcnt-${id}">0자</span></div>
@@ -1773,6 +1784,7 @@ const Quest = (() => {
         if (!p.hidden && !hints[d.hint]) { hints[d.hint] = true; store.set(SK.hints, hints); syncCard(d.hint); }
         return;
       }
+      if (d.hint2) { const p = $m(`#${P}hint2-${d.hint2}`); p.hidden = false; t.hidden = true; p.focus({ preventScroll: true }); return; }
       if (d.model) { askModel(d.model); return; }
       if (t.hasAttribute('data-mini-reset')) { const f = t.closest('.mini'); if (f) miniReset(f.dataset.q); return; }
       if (d.mini && t.tagName === 'BUTTON') { const f = t.closest('.mini'); if (f) miniAct(f.dataset.q, d.mini, d.v != null ? d.v : null, t); return; }
@@ -2594,6 +2606,8 @@ const G2 = {
   paused: '흐름을 멈췄어요. 「계속」을 누르면 이어서 돌아요.',
   settled: s => RESULT[s || 'all'],
   recorded: s => `「${stopName(s)}」 조건을 기록했어요.`,
+  keep: '「조건 기록」을 눌러 남겨요.',
+  open: '이제 순환계도 멈춰 볼 수 있어요. 순환계를 멈춰 보고 조건을 기록해요.',
   three: '순환계가 멈추면 어떻게 될까요? 탐구 질문 3에서 예측해 보세요.',
   locked: '순환계 멈춤은 탐구 질문 3에서 먼저 예측하면 열려요.',
 };
@@ -2606,8 +2620,8 @@ const G1 = {
   pick: lv => `${josa(LV[lv], '을/를')} 골랐어요. 「지켜보기」를 눌러 시계 한 바퀴 동안 세어 보세요.`,
   watching: '시계가 한 바퀴 도는 동안 칸이 하나씩 차요.',
   stopped: '지켜보기를 그만두었어요. 다시 누르면 처음부터 세어요.',
-  done(o) { return `시계 한 바퀴 동안 영양소 ▲ ${o.used.nutrient}개와 산소 ■ ${o.used.o2}개를 써서 에너지 표시 ${o.energy}칸을 얻었어요. 이산화 탄소 ● ${o.made.co2}개와 물 ${o.made.water}개가 생겼어요.`; },
-  recorded: lv => `「${LV[lv]}」 활동을 기록했어요.`,
+  done(o) { return `시계 한 바퀴 동안 영양소 ▲ ${o.used.nutrient}개와 산소 ■ ${o.used.o2}개를 써서 에너지 표시 ${o.energy}칸을 얻었어요. 이산화 탄소 ● ${o.made.co2}개와 물 ${o.made.water}개가 생겼어요. ‘조건 기록’을 눌러 표에 남겨요.`; },
+  recorded: (lv, nx) => `「${LV[lv]}」 활동을 기록했어요.${nx ? ` 다음은 「${LV[nx]}」 활동을 골라 같은 방법으로 세어 보세요.` : ''}`,
   all: '활동이 셀수록 세포호흡이 더 자주 일어났어요. 필요한 것은 누가 가져오고, 생긴 것은 누가 내보낼까요?',
 };
 const ROWS = [['nutrient', '쓰인 영양소', 'used'], ['o2', '쓰인 산소', 'used'], ['co2', '생긴 이산화 탄소', 'made'], ['water', '생긴 물', 'made'], ['energy', '에너지 표시', '']];
@@ -2637,13 +2651,14 @@ const ROLES = (() => {
 const EQ = () => `<p class="cr-eqline">${Scenes.eqHtml()}</p>`;
 const theory = () => `
   <article class="tcard"><h3>① 세포호흡</h3>${EQ()}
-    <p>세포에서 영양소가 산소와 반응해 이산화 탄소와 물로 나뉘면서 에너지를 얻는 과정이에요.</p></article>
+    <p>세포에서 영양소가 산소와 반응해 이산화 탄소와 물로 분해되면서 에너지를 얻는 과정이에요.</p></article>
   <article class="tcard"><h3>② 에너지가 쓰이는 곳</h3><p class="cr-chips">${USES.map(u => `<span>${u}</span>`).join('')}</p>
     <p>세포호흡으로 얻은 에너지는 여러 가지 생명 활동에 쓰여요. 일부는 열로 나와 몸을 따뜻하게 해요.</p></article>
   <article class="tcard"><h3>③ 필요한 것을 가져오는 기관계</h3>
     <p>${kn('nutrient')}는 <b>소화계</b>가 소화해 작은창자에서 흡수하고, ${kn('o2')}는 <b>호흡계</b>가 허파에서 받아들여요.</p></article>
   <article class="tcard"><h3>④ 생긴 것을 내보내는 기관계</h3>
-    <p>${kn('co2')}는 <b>호흡계</b>가 날숨으로, ${kn('waste')}은 <b>배설계</b>가 오줌으로 내보내요. 세포에서 생긴 암모니아는 간에서 요소로 바뀐 뒤 콩팥으로 가요. 물은 몸에서 다시 쓰이거나 날숨 · 오줌으로 나가요.</p></article>
+    <p>${kn('co2')}는 <b>호흡계</b>가 날숨으로, ${kn('waste')}은 <b>배설계</b>가 오줌으로 내보내요. 세포에서 생긴 암모니아는 간에서 요소로 바뀐 뒤 콩팥으로 가요. 물은 몸에서 다시 쓰이거나 날숨 · 오줌으로 나가요.</p>
+    <p>이산화 탄소와 물도 노폐물이에요. 여기서는 오줌으로 나갈 노폐물만 ◆로 나타냈어요.</p></article>
   <article class="tcard"><h3>⑤ 순환계가 이어 줘요</h3><figure data-fig="map"></figure>
     <p>심장이 혈액을 보내고, 혈액이 영양소와 산소를 세포로, 이산화 탄소와 노폐물을 허파와 콩팥으로 날라요.</p></article>
   <article class="tcard"><h3>⑥ 운동하면</h3>
@@ -2661,14 +2676,14 @@ const LEAD = '01과 02에서 본 것을 근거로 답해요. 문항마다 작은
 const OB = { r: CellResp.Pace.observe('rest'), u: CellResp.Pace.observe('run') };
 const QUESTIONS = [
   { id: 'q1', title: '달리면 세포에서는', q: '활동을 「쉬기」에서 「달리기」로 바꾸고 같은 시간(시계 한 바퀴) 동안 지켜보세요. 세포에서 쓰인 영양소 · 산소와 생긴 이산화 탄소, 에너지 표시의 수는 어떻게 달라졌나요? 심장 박동과 숨의 빠르기도 함께 써 보세요.',
-    hint: '① 「쉬기」와 「달리기」에서 각각 「지켜보기」를 누르고 줄마다 칸을 세어 보세요. ② 쓰인 것(영양소 · 산소)과 생긴 것(이산화 탄소 · 에너지 표시)을 나누어 쓰면 돼요.',
-    model: `달리기에서는 쉬기보다 같은 시간 동안 세포가 영양소와 산소를 더 많이 썼고(모형에서 ${OB.r.used.o2}개 → ${OB.u.used.o2}개), 이산화 탄소와 에너지 표시도 더 많이 생겼다. 심장 박동과 숨도 더 빨라졌다.` },
-  { id: 'q2', title: '무엇이 모자랐나', q: '「소화계 멈춤」과 「호흡계 멈춤」의 결과를 견주어 보세요. 세포에 모자란 것은 서로 달랐는데 에너지 표시는 둘 다 꺼졌어요. 이 두 결과로 세포호흡에 필요한 것과 그것을 세포까지 가져오는 기관계를 설명하고, 운동할 때 숨이 가빠지고 심장이 빨리 뛰는 까닭도 써 보세요.',
-    hint: '① 두 경우에 세포의 윗줄(받은 것)에서 비어 있는 칸이 무엇인지 보세요. ② 영양소와 산소는 어디에서 혈액에 실렸나요? ③ 운동할 때는 세포호흡이 더 많이 일어났어요(질문 1).',
-    model: '소화계가 멈추면 영양소가, 호흡계가 멈추면 산소가 세포에 모자라 둘 다 에너지 표시가 꺼졌다. 세포호흡에는 영양소와 산소가 모두 필요하고, 소화계가 흡수한 영양소와 호흡계가 받아들인 산소를 순환계가 세포까지 운반한다. 운동을 하면 세포호흡이 활발해져 영양소와 산소가 더 많이 필요하고 이산화 탄소도 더 많이 생기므로, 숨이 빨라지고 심장이 빨리 뛰어 더 빨리 나른다.' },
+    hint: '<b>먼저</b> 「쉬기」와 「달리기」에서 각각 「지켜보기」를 누르고 줄마다 칸을 세어 보세요.<br><b>그래도 어렵다면</b> 쓰인 것(영양소 · 산소)과 생긴 것(이산화 탄소 · 에너지 표시)을 나누어 쓰면 돼요.',
+    model: `달리기에서는 쉬기보다 같은 시간 동안 세포가 <mark>영양소와 산소를 더 많이</mark> 썼고(모형에서 ${OB.r.used.o2}개 → ${OB.u.used.o2}개), <mark>이산화 탄소와 에너지 표시도 더 많이</mark> 생겼다. <mark>심장 박동과 숨도 더 빨라졌다</mark>.` },
+  { id: 'q2', title: '무엇이 모자랐나', q: '「소화계 멈춤」과 「호흡계 멈춤」의 결과를 견주어 보세요. 세포에 모자란 것은 서로 달랐는데, 에너지 표시는 왜 둘 다 꺼졌을까요? 세포호흡에 필요한 것과 그것을 가져오는 기관계를 넣어 설명해 보세요.',
+    hint: '<b>먼저</b> 두 경우에 세포의 윗줄(받은 것)에서 비어 있는 칸이 무엇인지 보세요.<br><b>그래도 어렵다면</b> 영양소와 산소는 어디에서 혈액에 실렸나요? 한 가지만 모자라도 에너지 표시가 켜졌는지 떠올려 보세요.',
+    model: '소화계가 멈추면 <mark>영양소</mark>가, 호흡계가 멈추면 <mark>산소</mark>가 세포에 모자란다. 세포호흡에는 <mark>영양소와 산소가 모두 필요</mark>해서 하나만 모자라도 에너지를 얻지 못한다. 영양소는 소화계가, 산소는 호흡계가 받아들이고 <mark>순환계</mark>가 세포까지 나른다.' },
   { id: 'q3', title: '순환계가 멈추면', q: '순환계(심장)가 멈추면 세포에는 무엇이 모자라고 무엇이 쌓일까요? 먼저 예측한 뒤 「순환계 멈춤」으로 확인하고, 예측과 견주어 네 기관계가 세포호흡을 어떻게 돕는지 써 보세요.',
-    hint: '① 소화계 · 호흡계 · 배설계가 멈췄을 때 모자라거나 쌓인 것을 떠올려 보세요. ② 순환계가 멈춰도 허파에는 산소가, 작은창자에는 영양소가 있어요. 세포에는요?',
-    model: '순환계가 멈추니 허파의 산소와 작은창자의 영양소가 세포로 가지 못해 둘 다 모자랐고, 세포에서 생긴 이산화 탄소와 노폐물도 실려 가지 못해 세포에 남았다. 에너지 표시도 가장 빨리 꺼졌다. 소화계는 영양소를, 호흡계는 산소를 받아들이고, 순환계가 이를 세포로 나르며 세포에서 생긴 이산화 탄소는 호흡계로, 노폐물은 배설계로 날라 몸 밖으로 내보낸다.' },
+    hint: '<b>먼저</b> 소화계 · 호흡계 · 배설계가 멈췄을 때 모자라거나 쌓인 것을 떠올려 보세요.<br><b>그래도 어렵다면</b> 순환계가 멈춰도 허파에는 산소가, 작은창자에는 영양소가 있어요. 세포에는요?',
+    model: '순환계가 멈추면 <mark>영양소와 산소</mark>가 세포로 가지 못해 모자라고, <mark>이산화 탄소와 노폐물</mark>은 실려 나가지 못해 쌓인다. 소화계는 영양소를, 호흡계는 산소를 받아들이고, <mark>순환계</mark>가 세포로 나른다. 세포에서 생긴 이산화 탄소는 호흡계가, 노폐물은 배설계가 몸 밖으로 내보낸다.' },
 ];
 
 /* ═════ 빈 학습지 ═════ */
@@ -2685,7 +2700,7 @@ const WORKSHEET = () => ({
 });
 
 /* ═══════ 6-7 세포호흡과 기관계 — 화면 연결 ═══════ */
-const APP_VERSION = '1.0', APP_DATE = '2026-12-24', TITLE = '세포호흡과 기관계', FILE = '세포호흡과기관계';
+const APP_VERSION = '1.1', APP_DATE = '2026-12-24', TITLE = '세포호흡과 기관계', FILE = '세포호흡과기관계';
 const { $, $$, icon, store, announce } = SS, RED = SS.REDUCED, { Pace, Hand, Loop } = CellResp, clone = o => JSON.parse(JSON.stringify(o));
 const MODES = ['move', 'map'], TOK = CellResp.CONFIG.TOKENS, LEVELS = Pace.levels(), KEEP = s => (s || 'all');
 const fresh = {
@@ -2729,7 +2744,7 @@ SS.init({
   if (c) {
     if (c.q1) { if (LEVELS.includes(c.q1.level)) S.mini.q1.level = c.q1.level; LEVELS.forEach(l => { if (c.q1.seen && c.q1.seen[l]) S.mini.q1.seen[l] = true; }); }
     if (c.q2 && c.q2.tried) ['digestive', 'respiratory'].forEach(s => { if (c.q2.tried[s]) S.mini.q2.tried[s] = true; });
-    if (c.q3 && c.q3.pred) { const f = (v, l) => (Array.isArray(v) ? v.filter(k => l.includes(k)) : []); S.mini.q3 = { pred: { lack: f(c.q3.pred.lack, CellResp.CONFIG.NEED), pile: f(c.q3.pred.pile, CellResp.CONFIG.MADE) }, fixed: !!c.q3.fixed, tried: !!c.q3.fixed && !!c.q3.tried }; }
+    if (c.q3 && c.q3.pred) { const f = (v, l) => (Array.isArray(v) ? v.filter(k => l.includes(k)) : []); S.mini.q3 = { pred: { lack: f(c.q3.pred.lack, TOK), pile: f(c.q3.pred.pile, TOK) }, fixed: !!c.q3.fixed, tried: !!c.q3.fixed && !!c.q3.tried }; }
   }
   if (S.map.stop === 'circulatory' && !S.mini.q3.fixed) S.map.stop = null;
 }
@@ -2744,8 +2759,9 @@ const plain = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const root = Object.fromEntries(MODES.map(m => [m, $(`#screen-${m} .cr-lab`)])), q = (m, s) => root[m].querySelector(s), shown = e => !!e && !e.hidden && e.getClientRects().length > 0;
 const hideToast = () => { const t = document.getElementById('toast'); if (t) t.hidden = true; };
 /* 화면 문장: 문장 칸 하나가 알림(aria-live)을 겸한다 — 두 곳의 글이 늘 같다 */
+const recorded = s => S.map.rec.some(r => r.stop === s), settledSay = s => G2.settled(s) + (s && !recorded(s) ? ' ' + G2.keep : '');
 function say(m, html, cls) { ui.note[m] = { html, cls: cls || '' }; said[m] = null; touch(); }
-const fallback = { move: () => (S.move.rec.length === 3 ? G1.all : G1.start), map: () => (S.map.mode === 'auto' ? (S.map.paused ? G2.paused : loop.derive().settled ? (loop.stop || S.map.rec.length ? G2.settled(loop.stop) : G2.autoStart) : G2.changing(loop.stop)) : Hand.derive(S.map.hand).complete ? G2.complete : S.map.hand.pumps || TOK.some(k => S.map.hand.group[k]) ? G2.resume(S.map.hand) : G2.start()) };
+const fallback = { move: () => (S.move.rec.length === 3 ? G1.all : G1.start), map: () => (S.map.mode === 'auto' ? (S.map.paused ? G2.paused : loop.derive().settled ? (loop.stop || S.map.rec.length ? settledSay(loop.stop) : G2.autoStart) : G2.changing(loop.stop)) : Hand.derive(S.map.hand).complete ? G2.complete : S.map.hand.pumps || TOK.some(k => S.map.hand.group[k]) ? G2.resume(S.map.hand) : G2.start()) };
 function guide(m) {
   const n = ui.note[m] || { html: fallback[m](), cls: '' }, g = q(m, '.cr-guide'); setH(g.querySelector('p'), n.html); g.classList.toggle('good', n.cls === 'good'); g.classList.toggle('warn', n.cls === 'warn');
   const t = plain(n.html); if (said[m] !== t || ui.msg) { if (said[m] !== undefined && ready) announce([ui.msg, t].filter(Boolean).join(' ')); said[m] = t; ui.msg = ''; }
@@ -2782,7 +2798,7 @@ setH(q('move', '.cr-eq'), Scenes.eqHtml()); setH(q('move', '.cr-use ul'), USES.m
 function pick(l) { if (S.move.level === l && !watch) return; const cut = !!watch; watch = null; last = null; S.move.level = l; save('move'); tFlow = 0; say('move', `${cut ? '지켜보기를 그만두었어요. ' : ''}${G1.pick(l)}`); }
 function startWatch() { if (watch) { watch = null; last = null; say('move', G1.stopped); return; } last = null; watch = { t: 0 }; tFlow = 0; ui.flow = true; say('move', G1.watching); if (RED) endWatch(); }
 function endWatch() { watch = null; last = S.move.level; S.move.seen[last] = true; save('move'); tFlow = 0; say('move', G1.done(Pace.observe(last)), 'good'); }
-function recMove() { const l = S.move.level; if (!S.move.seen[l] || watch) return; const r = { level: l, t: Date.now() }, i = S.move.rec.findIndex(x => x.level === l); if (i < 0) S.move.rec.push(r); else S.move.rec[i] = r; save('move'); say('move', S.move.rec.length === 3 ? `${G1.recorded(l)} ${G1.all}` : G1.recorded(l), 'good'); }
+function recMove() { const l = S.move.level; if (!S.move.seen[l] || watch) return; const r = { level: l, t: Date.now() }, i = S.move.rec.findIndex(x => x.level === l); if (i < 0) S.move.rec.push(r); else S.move.rec[i] = r; save('move'); say('move', S.move.rec.length === 3 ? `${G1.recorded(l)} ${G1.all}` : G1.recorded(l, Object.keys(LV).find(k => !S.move.rec.some(x => x.level === k))), 'good'); }
 const flowB = q('move', '[data-act="flow"]'), watchB = q('move', '[data-act="watch"]'), recB1 = q('move', '[data-act="rec"]'), nextB1 = q('move', '[data-act="next"]');
 q('move', '.cr-rec .t').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.del != null) delRow('move', +b.dataset.del, LV[S.move.rec[+b.dataset.del].level]); else if (b.dataset.lv) pick(b.dataset.lv); });
 root.move.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act; if (a === 'watch') startWatch(); else if (a === 'rec') recMove(); else if (a === 'flow') { ui.flow = !ui.flow; touch(); } else if (a === 'next') SS.go('map'); else if (a === 'nextLevel') pick(LEVELS[(LEVELS.indexOf(S.move.level) + 1) % 3]); });
@@ -2893,22 +2909,22 @@ function placeHits() {
 }
 
 /* ── 저절로 되풀이 ── */
-function onBeat() { if (S.map.mode !== 'auto') return; const d = loop.derive(); if (d.settled && ui.chg) { ui.chg = false; say('map', G2.settled(loop.stop), loop.stop ? '' : 'good'); } touch(); }
+function onBeat() { if (S.map.mode !== 'auto') return; const d = loop.derive(); if (d.settled && ui.chg) { ui.chg = false; say('map', settledSay(loop.stop), loop.stop ? '' : 'good'); } touch(); }
 function goAuto() { finish(); S.map.unlocked = true; S.map.mode = 'auto'; S.map.stop = null; S.map.paused = false; ui.chg = false; save('map'); loop.set(null, Loop.baseline()); say('map', G2.autoStart); }
 function goHand() { S.map.mode = 'hand'; S.map.stop = null; S.map.paused = false; S.map.hand = Hand.init(); hist.clear(); save('map'); drawHand(); placeHits(); say('map', G2.start()); setTimeout(() => see('L'), 60); }
 function setStop(s) {
   if (!STOPS.includes(s)) return; hideToast(); if (s === 'circulatory' && !S.mini.q3.fixed) { say('map', G2.locked, 'warn'); return; } if (s === S.map.stop && loop.stop === s) return;
   S.map.stop = s; S.map.paused = false; ui.chg = true; loop.set(s); save('map'); say('map', G2.changing(s)); if (loop.derive().settled) onBeat();
 }
-function recMap() { const d = loop.derive(); if (S.map.mode !== 'auto' || !d.settled) return; const r = { stop: d.stop, lack: d.lack, pile: d.pile, spare: d.spare, energy: d.energy, t: Date.now() }, i = S.map.rec.findIndex(x => x.stop === r.stop); if (i < 0) S.map.rec.push(r); else S.map.rec[i] = r; save('map'); say('map', `${G2.recorded(r.stop)}${stopsDone() === 3 && !S.map.rec.some(x => x.stop === 'circulatory') ? ' ' + G2.three : ''}`, 'good'); }
+function recMap() { const d = loop.derive(); if (S.map.mode !== 'auto' || !d.settled) return; const r = { stop: d.stop, lack: d.lack, pile: d.pile, spare: d.spare, energy: d.energy, t: Date.now() }, i = S.map.rec.findIndex(x => x.stop === r.stop); if (i < 0) S.map.rec.push(r); else S.map.rec[i] = r; save('map'); say('map', `${G2.recorded(r.stop)}${stopsDone() === 3 && !S.map.rec.some(x => x.stop === 'circulatory') ? ' ' + (S.mini.q3.fixed ? G2.open : G2.three) : ''}`, 'good'); }
 const stopSeg = STOPS.map(s => { const b = mk('button', '', '', q('map', '.cr-stops')); b.addEventListener('click', () => setStop(s)); return [s, b]; });
-const pumpB = q('map', '[data-act="pump"]'), autoB = q('map', '[data-act="auto"]'), nextB2 = q('map', '[data-act="next"]'), undoB = q('map', '[data-act="undo"]'), restB = q('map', '[data-act="restart"]'), pauseB = q('map', '[data-act="pause"]'), recB2 = q('map', '[data-act="rec"]'), roleB = q('map', '[data-act="role"]');
+const pumpB = q('map', '[data-act="pump"]'), autoB = q('map', '[data-act="auto"]'), recTopB = q('map', '[data-act="recTop"]'), nextB2 = q('map', '[data-act="next"]'), undoB = q('map', '[data-act="undo"]'), restB = q('map', '[data-act="restart"]'), pauseB = q('map', '[data-act="pause"]'), recB2 = q('map', '[data-act="rec"]'), roleB = q('map', '[data-act="role"]');
 undoB.innerHTML = `${icon('undo')}<span>되돌리기</span>`; undoB.title = '되돌리기 (Ctrl+Z)'; restB.innerHTML = `${icon('reset')}<span>처음으로</span>`; autoB.innerHTML = `<span>저절로 되풀이</span>${PLAY}`; roleB.innerHTML = `${icon('camera')}<span>역할놀이 카드 저장</span>`;
 const finds = FINDS.map(f => mk('li', '', f, q('map', '.cr-find ul')));
 setH(q('map', '.cr-legend'), [...TOK.map(k => `<span>${Scenes.markHtml(k, 20)}${KN[k]}</span>`), `<span>${Scenes.markHtml('energy', 20)}에너지 표시</span>`].join(''));
 root.map.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act;
-  if (a === 'pump') pump(); else if (a === 'undo') { if (!Drag.active) hist.undo(); } else if (a === 'restart') restart(); else if (a === 'auto') goAuto(); else if (a === 'hand') goHand(); else if (a === 'rec') recMap(); else if (a === 'next' || a === 'toQ3') { SS.go('quest'); quest.open('q3'); }
+  if (a === 'pump') pump(); else if (a === 'undo') { if (!Drag.active) hist.undo(); } else if (a === 'restart') restart(); else if (a === 'auto') goAuto(); else if (a === 'hand') goHand(); else if (a === 'rec' || a === 'recTop') recMap(); else if (a === 'next' || a === 'toQ3') { SS.go('quest'); quest.open('q3'); }
   else if (a === 'pause') { if (RED) { loop.beat(); map.flow(0.1); return; } S.map.paused = !S.map.paused; save('map'); ui.note.map = null; touch(); }
   else if (a === 'role') saveRole();
 });
@@ -2919,7 +2935,7 @@ const mks = a => (a.length ? a.map(k => `<span class="mm">${Scenes.markHtml(k, 1
 const mapTable = del => (S.map.rec.length ? `<table class="cr-table"><thead><tr><th>조건</th><th>${del ? '' : '세포에 '}모자란 것</th><th>${del ? '' : '나가지 못하고 '}쌓인 것</th><th>에너지 표시</th>${del ? '<th><span class="sr-only">지우기</span></th>' : ''}</tr></thead><tbody>${STOPS.map(s => S.map.rec.findIndex(r => r.stop === s)).filter(i => i >= 0).map(i => { const r = S.map.rec[i], n = stopName(r.stop); return `<tr><th>${del ? `<button type="button" data-st="${KEEP(r.stop)}" aria-label="${n} 다시 보기">${n}</button>` : n}</th><td>${del ? mks(r.lack) : lackText(r)}</td><td>${del ? mks(r.pile) : pileText(r)}</td><td>${del ? lampsHtml(r.energy) : r.energy + '칸'}</td>${del ? `<td><button type="button" class="x" data-del="${i}" aria-label="${n} 줄 지우기">${icon('x')}</button></td>` : ''}</tr>`; }).join('')}</tbody></table>` : '<p class="cr-few">더 달라지지 않을 때 「조건 기록」을 누르면 여기에 쌓여요.</p>');
 function renderMap() {
   if (!map) return; const m = S.map, h = m.hand, auto = m.mode === 'auto', hd = Hand.derive(h), seg0 = stopSeg[0][1];
-  hide(q('map', '.cr-auto'), !auto); root.map.classList.toggle('auto', auto); vanish(pumpB, auto, seg0); vanish(autoB, auto || !m.unlocked, seg0); vanish(nextB2, !auto || stopsDone() < 3, seg0); setT(nextB2, '03 탐구 질문으로\u00A0→'); hide(q('map', '.cr-rec'), !auto && !m.rec.length); hide(q('map', '.cr-find'), auto);
+  hide(q('map', '.cr-auto'), !auto); root.map.classList.toggle('auto', auto); vanish(pumpB, auto, seg0); vanish(autoB, auto || !m.unlocked, seg0); vanish(nextB2, !auto || stopsDone() < 3, seg0); { const w = auto && !!loop.stop && loop.derive().settled && !recorded(loop.stop); vanish(recTopB, !w, seg0); } setT(nextB2, '03 탐구 질문으로\u00A0→'); hide(q('map', '.cr-rec'), !auto && !m.rec.length); hide(q('map', '.cr-find'), auto);
   hide(undoB, auto); lock(undoB, !hist.size, [restB]); finds.forEach((li, i) => li.classList.toggle('on', [hd.done.energy, hd.done.co2, hd.done.waste][i]));
   Object.entries(tokB).forEach(([id, b]) => { const T = tokOf(id), n = T.at === 'C' ? h.cell[T.k] : T.at ? 1 : h.group[T.k], on = !auto && n > 0; if (!Drag.active || drag0 !== id) { if (!on) leave(b, [heartH, seg0]); hide(b, !on); } at(b, 'aria-label', T.at === 'C' ? `세포에 있는 ${KN[T.k]} ${n}개, 혈액에 싣기` : T.at ? `${ST[T.at]}의 ${KN[T.k]}, 혈액에 싣기` : `혈액 묶음의 ${KN[T.k]}, ${ST[h.at]}에 내리기`); });
   vanish(heartH, auto, seg0); Object.values(drops).forEach(e => hide(e, auto)); const short = view === 'tall';
@@ -2993,8 +3009,8 @@ const minis = {
   q1: { title: '같은 시간 동안 세어 보기', how: '활동을 고르고 「지켜보기」를 눌러 세어 보세요.', ar: '2/1', make: mini1, controls: () => LEVELS.map(l => mb('lv', l, LV[l])).join('') + mb('go', '1', '지켜보기 ▶'), act(I, n, v) { if (n === 'lv') I.pick(v); else I.watch(); }, sync(I, c) { c.querySelectorAll('[data-mini="lv"]').forEach(b => at(b, 'aria-pressed', b.dataset.v === I.level())); } },
   q2: { title: '소화계와 호흡계를 멈추기', how: '한 번에 하나씩 멈춰요. 둘 다 해 보면 결과가 나란히 남아요.', ar: '2/1', make: mini2, controls: () => mb('st', 'digestive', '소화계 멈춤') + mb('st', 'respiratory', '호흡계 멈춤') + mb('st', 'all', '모두 일함'), act(I, n, v) { I.stop(stopOf(v)); }, sync(I, c) { c.querySelectorAll('[data-mini]').forEach(b => at(b, 'aria-pressed', KEEP(I.L.stop) === b.dataset.v)); } },
   q3: { title: '예측하고 순환계 멈추기', how: '먼저 예측을 정해요. 여러 개를 고를 수 있어요.', ar: '2/1', make: mini3,
-    controls: () => `<div class="cr-mg"><b>모자랄 것</b>${CellResp.CONFIG.NEED.map(k => mb('lack', k, kn(k))).join('')}</div><div class="cr-mg"><b>쌓일 것</b>${CellResp.CONFIG.MADE.map(k => mb('pile', k, kn(k))).join('')}</div>${mb('fix', '1', '예측 정하기')}${mb('st', 'circulatory', '순환계 멈춤')}${mb('st', 'all', '모두 일함')}`,
-    act(I, n, v) { const Q = S.mini.q3; if (n === 'st') { if (Q.fixed) I.stop(stopOf(v)); return; } if (Q.fixed) return; if (n === 'fix') { if (Q.pred.lack.length + Q.pred.pile.length) Q.fixed = true; } else { const a = Q.pred[n], i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); } save('mini'); },
+    controls: () => `<div class="cr-mg"><b>모자랄 것</b>${TOK.map(k => mb('lack', k, kn(k))).join('')}</div><div class="cr-mg"><b>쌓일 것</b>${TOK.map(k => mb('pile', k, kn(k))).join('')}</div>${mb('fix', '1', '예측 정하기')}${mb('st', 'circulatory', '순환계 멈춤')}${mb('st', 'all', '모두 일함')}`,
+    act(I, n, v) { const Q = S.mini.q3; if (n === 'st') { if (Q.fixed) I.stop(stopOf(v)); return; } if (Q.fixed) return; if (n === 'fix') { if (Q.pred.lack.length + Q.pred.pile.length) { Q.fixed = true; if (S.map.mode === 'auto' && !recorded('circulatory')) ui.note.map = { html: G2.open, cls: '' }; } } else { const a = Q.pred[n], i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); } save('mini'); },
     sync(I, c) { const Q = S.mini.q3, any = Q.pred.lack.length + Q.pred.pile.length > 0, B = [...c.querySelectorAll('[data-mini]')], st = B.find(b => b.dataset.mini === 'st'); B.filter(b => b.dataset.mini === 'st').forEach(b => { b.disabled = !Q.fixed; at(b, 'aria-pressed', Q.fixed && KEEP(I.L.stop) === b.dataset.v); }); B.filter(b => b.dataset.mini !== 'st').forEach(b => { const n = b.dataset.mini, off = Q.fixed || (n === 'fix' && !any); if (off && !b.disabled && document.activeElement === b && !st.disabled) st.focus({ preventScroll: true }); b.disabled = off; if (n === 'fix') setT(b, Q.fixed ? '예측을 정했어요' : '예측 정하기'); else at(b, 'aria-pressed', Q.pred[n].includes(b.dataset.v)); }); } },
 };
 quest = Quest.create({ mount: $('#quiz'), key: 'q', min: 20, lead: LEAD, questions: QUESTIONS, minis, onProgress: (n, N) => SS.tabBadge('quest', n ? `${n}/${N}` : ''), onReport: () => Report.open() });
